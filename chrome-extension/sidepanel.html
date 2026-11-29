@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traducteur Darija</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <h1>Traducteur Darija</h1>
+  </header>
+
+  <main>
+    <section aria-labelledby="source-label">
+      <label id="source-label" for="source">Texte à traduire</label>
+      <textarea id="source" rows="5" maxlength="20000"
+                placeholder="Sélectionnez du texte sur une page, faites un clic droit puis « Traduire en Darija », ou écrivez ici."></textarea>
+      <div class="row">
+        <label for="sourceLang" class="inline">Langue source</label>
+        <select id="sourceLang">
+          <option value="">Détection automatique</option>
+          <option value="English">Anglais</option>
+          <option value="French">Français</option>
+          <option value="Spanish">Espagnol</option>
+          <option value="German">Allemand</option>
+          <option value="Standard Arabic">Arabe standard</option>
+        </select>
+        <span id="counter" class="counter" aria-live="polite">0 / 5000</span>
+      </div>
+      <button id="translateBtn" class="primary" type="button">Traduire</button>
+    </section>
+
+    <section aria-labelledby="result-label">
+      <label id="result-label">Traduction en Darija</label>
+      <div id="result" class="result" dir="rtl" lang="ar" aria-live="polite"></div>
+      <div class="row actions">
+        <button id="copyBtn" type="button" disabled>Copier</button>
+        <button id="speakBtn" type="button" disabled>Écouter</button>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <details id="settings">
+      <summary>Paramètres du serveur</summary>
+      <div class="field">
+        <label for="serverUrl">URL du service</label>
+        <input id="serverUrl" type="url" spellcheck="false" placeholder="http://localhost:8080/translator/api">
+      </div>
+      <div class="field">
+        <label for="username">Nom d'utilisateur</label>
+        <input id="username" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" autocomplete="off">
+      </div>
+      <div class="row actions">
+        <button id="saveBtn" type="button">Enregistrer</button>
+        <button id="testBtn" type="button">Tester la connexion</button>
+      </div>
+      <p class="hint">Les identifiants sont conservés uniquement dans ce navigateur (stockage local de l'extension).</p>
+    </details>
+  </main>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
