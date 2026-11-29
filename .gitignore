@@ -1,0 +1,19 @@
+# secrets
+.env
+*.pem
+
+# build / dependencies
+target/
+node_modules/
+dist/
+.expo/
+__pycache__/
+*.pyc
+vendor/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.log
