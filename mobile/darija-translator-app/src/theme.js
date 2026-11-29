@@ -1,0 +1,16 @@
+export const colors = {
+  bg: '#ffffff',
+  fg: '#263238',
+  muted: '#607d8b',
+  border: '#cfd8dc',
+  surface: '#f5f7f8',
+  primary: '#1565c0',
+  primaryFg: '#ffffff',
+  errorBg: '#ffebee',
+  errorFg: '#b71c1c',
+  okBg: '#e8f5e9',
+  okFg: '#1b5e20',
+  infoBg: '#e3f2fd',
+  infoFg: '#0d47a1',
+  recording: '#c62828',
+};
