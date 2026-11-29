@@ -1,0 +1,71 @@
+@startuml 04_deployment_diagram
+title Diagramme de déploiement - Serveur et clients
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #37474F
+skinparam ArrowFontColor #37474F
+skinparam node {
+  BackgroundColor #ECEFF1
+  BorderColor #455A64
+  BackgroundColor<<serveur>> #E8F5E9
+  BorderColor<<serveur>> #2E7D32
+  BackgroundColor<<client>> #E3F2FD
+  BorderColor<<client>> #1565C0
+}
+skinparam cloud {
+  BackgroundColor<<externe>> #F3E5F5
+  BorderColor<<externe>> #6A1B9A
+}
+skinparam artifact {
+  BackgroundColor #FFF8E1
+  BorderColor #F9A825
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #2E7D32
+}
+
+node "Poste du développeur / Serveur" as Server <<serveur>> {
+  node "JVM (Java 17+)" as JVM {
+    node "Serveur d'applications WildFly" as Container {
+      component "Sécurité Basic Auth\n(Elytron, ApplicationRealm)" as Sec
+      artifact "translator.war\n(Jakarta REST / RESTEasy)" as War
+      component "TranslatorResource" as R
+      component "CorsFilter" as F2
+      component "GeminiLlmService" as S
+    }
+  }
+}
+
+node "Navigateur Chrome" as Chrome <<client>> {
+  artifact "Extension Manifest V3\n(background.js + sidePanel)" as Ext
+}
+
+node "Serveur web (Apache / PHP)" as PHP <<client>> {
+  artifact "client.php" as PhpApp
+}
+
+node "Machine Python" as Py <<client>> {
+  artifact "client.py (requests)" as PyApp
+}
+
+node "Smartphone Android / iOS" as Mobile <<client>> {
+  artifact "Application React Native" as RN
+}
+
+cloud "Google Cloud" as Cloud <<externe>> {
+  node "Gemini API\n(modèle Flash)" as Gemini
+}
+
+Ext --> Container : HTTP/JSON\nPOST /translator/api/translate (Basic Auth)
+PhpApp --> Container : HTTP/JSON (cURL)
+PyApp --> Container : HTTP/JSON (requests)
+RN --> Container : HTTP/JSON (fetch)
+S --> Gemini : HTTPS/JSON\n(clé API)
+
+Sec -[hidden]-> War
+War -[hidden]-> R
+R -[hidden]-> F2
+F2 -[hidden]-> S
+@enduml

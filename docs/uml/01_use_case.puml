@@ -1,0 +1,57 @@
+@startuml 01_use_case
+title Diagramme de cas d'utilisation - Traducteur Darija (LLM)
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundCorner 14
+skinparam defaultFontName Arial
+skinparam ArrowColor #37474F
+skinparam ArrowFontColor #37474F
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #90A4AE
+  FontColor #263238
+}
+skinparam usecase {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+  FontColor #0D47A1
+}
+skinparam actor {
+  BackgroundColor #FFE0B2
+  BorderColor #E65100
+  FontColor #BF360C
+}
+skinparam actor<<système>> {
+  BackgroundColor #E1BEE7
+  BorderColor #6A1B9A
+  FontColor #4A148C
+}
+
+actor "Utilisateur" as User
+actor "Gemini API\n(LLM externe)" as LLM <<système>>
+
+rectangle "Système de traduction Darija" {
+  usecase "Traduire un texte\nvers la Darija" as UC1
+  usecase "S'authentifier\n(Basic Auth)" as UC2
+  usecase "Sélectionner un texte\nsur une page web" as UC3
+  usecase "Ouvrir la traduction via\nle menu contextuel" as UC4
+  usecase "Lire la traduction\nà voix haute (TTS)" as UC5
+  usecase "Traduction vocale\n(voix vers voix)" as UC6
+  usecase "Dicter un texte\n(voix vers texte)" as UC7
+}
+
+User --> UC1
+User --> UC3
+User --> UC5
+User --> UC6
+
+UC3 ..> UC4 : <<include>>
+UC4 ..> UC1 : <<include>>
+UC1 ..> UC2 : <<include>>
+UC6 ..> UC7 : <<include>>
+UC6 ..> UC1 : <<include>>
+UC6 ..> UC5 : <<include>>
+
+UC1 --> LLM
+@enduml

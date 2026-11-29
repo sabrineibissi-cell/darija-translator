@@ -1,0 +1,151 @@
+@startuml 02_class_diagram
+title Diagramme de classes - Service REST (WildFly) et clients
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam ArrowColor #37474F
+
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #78909C
+  FontColor #263238
+}
+skinparam class {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+  HeaderBackgroundColor #C8E6C9
+  BackgroundColor<<DTO>> #FFF8E1
+  BorderColor<<DTO>> #F9A825
+  HeaderBackgroundColor<<DTO>> #FFECB3
+  BackgroundColor<<Provider>> #FFEBEE
+  BorderColor<<Provider>> #C62828
+  HeaderBackgroundColor<<Provider>> #FFCDD2
+  BackgroundColor<<Resource>> #E3F2FD
+  BorderColor<<Resource>> #1565C0
+  HeaderBackgroundColor<<Resource>> #BBDEFB
+  BackgroundColor<<CDI>> #EDE7F6
+  BorderColor<<CDI>> #4527A0
+  HeaderBackgroundColor<<CDI>> #D1C4E9
+}
+skinparam interface {
+  BackgroundColor #F3E5F5
+  BorderColor #6A1B9A
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #F9A825
+}
+
+package "Serveur (WAR déployé sur WildFly)" {
+
+  class TranslatorApplication <<ApplicationPath /api>> {
+  }
+
+  class TranslatorResource <<Resource>> {
+    ~ llmService : LlmService
+    + translate(request : TranslationRequest) : Response
+    + health() : Response
+  }
+
+  interface LlmService {
+    + translate(text : String, sourceLang : String) : String
+  }
+
+  class GeminiLlmService {
+    - apiKey : String
+    - model : String
+    - httpClient : HttpClient
+    + {static} fromConfig() : GeminiLlmService
+    + translate(text : String, sourceLang : String) : String
+    ~ buildRequestBody(text : String, sourceLang : String) : String
+    ~ parseResponse(json : String) : String
+  }
+
+  class LlmServiceProducer <<CDI>> {
+    + llmService() : LlmService
+  }
+
+  class AppConfig {
+    + {static} get(key : String) : String
+  }
+
+  class CorsFilter <<Provider>> {
+    + filter(req : ContainerRequestContext,\n res : ContainerResponseContext) : void
+  }
+
+  class ApiExceptionMapper <<Provider>> {
+    + toResponse(e : Throwable) : Response
+  }
+
+  class LlmException {
+    - upstreamStatus : int
+  }
+
+  class TranslationRequest <<DTO>> {
+    - text : String
+    - sourceLang : String
+  }
+
+  class TranslationResponse <<DTO>> {
+    - original : String
+    - translation : String
+    - targetLang : String
+  }
+
+  class ApiError <<DTO>> {
+    - status : int
+    - message : String
+  }
+}
+
+note bottom of TranslatorResource
+  POST /api/translate protégé par le conteneur :
+  Basic Auth déclarée dans WEB-INF/web.xml
+  (utilisateurs gérés par WildFly / Elytron)
+end note
+
+package "Clients" #E3F2FD {
+  class ChromeExtension {
+    + background.js
+    + sidepanel.html / sidepanel.js
+    + onContextMenuClicked(info) : void
+    + translateSelection(text : String) : void
+    + speak(text : String) : void
+  }
+
+  class PhpClient {
+    + translate(text : String) : String
+  }
+
+  class PythonClient {
+    + translate(text : String) : str
+  }
+
+  class ReactNativeApp {
+    + translate(text : String) : Promise
+    + startVoiceInput() : void
+    + speak(text : String) : void
+  }
+}
+
+TranslatorApplication o-- TranslatorResource
+TranslatorApplication o-- CorsFilter
+TranslatorApplication o-- ApiExceptionMapper
+TranslatorResource --> LlmService : <<inject>>
+GeminiLlmService ..|> LlmService
+LlmServiceProducer ..> GeminiLlmService : crée
+LlmServiceProducer ..> LlmService : <<produces>>
+GeminiLlmService --> AppConfig
+CorsFilter --> AppConfig
+GeminiLlmService ..> LlmException : lève
+TranslatorResource ..> TranslationRequest
+TranslatorResource ..> TranslationResponse
+TranslatorResource ..> ApiError
+
+ChromeExtension ..> TranslatorResource : HTTP POST
+PhpClient ..> TranslatorResource : HTTP POST
+PythonClient ..> TranslatorResource : HTTP POST
+ReactNativeApp ..> TranslatorResource : HTTP POST
+@enduml

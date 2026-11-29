@@ -1,0 +1,67 @@
+@startuml 03_sequence_diagram
+title Diagramme de séquence - Traduction du texte sélectionné (extension Chrome)
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #37474F
+  LifeLineBorderColor #90A4AE
+  LifeLineBackgroundColor #ECEFF1
+  ParticipantBackgroundColor #E3F2FD
+  ParticipantBorderColor #1565C0
+  ParticipantFontColor #0D47A1
+  ActorBackgroundColor #FFE0B2
+  ActorBorderColor #E65100
+  ActorFontColor #BF360C
+  GroupBorderColor #78909C
+  GroupBackgroundColor #FFF8E1
+  GroupHeaderFontColor #263238
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #F9A825
+}
+autonumber
+
+actor Utilisateur
+participant "Page web" as Page
+participant "Service worker\n(background.js)" as BG
+participant "Side Panel\n(sidepanel.js)" as SP
+participant "WildFly\n(Basic Auth, Elytron)" as Auth #FFCDD2
+participant "TranslatorResource" as Res #C8E6C9
+participant "GeminiLlmService" as LLM #C8E6C9
+participant "Gemini API" as Gemini #E1BEE7
+
+Utilisateur -> Page : sélectionne un texte
+Utilisateur -> BG : clic droit > "Traduire en Darija"
+BG -> BG : récupère info.selectionText
+BG -> SP : chrome.sidePanel.open()\n+ stocke le texte (storage.session)
+SP -> SP : lit le texte sélectionné
+
+SP -> Auth : POST /translator/api/translate\nAuthorization: Basic ...\n{ "text": "...", "sourceLang": "en" }
+
+alt identifiants invalides
+  Auth --> SP : 401 Unauthorized
+  SP --> Utilisateur : affiche l'erreur d'authentification
+else identifiants valides
+  Auth -> Res : translate(request)
+  Res -> LLM : translate(text, sourceLang)
+  LLM -> Gemini : generateContent(prompt)
+  alt erreur LLM / quota
+    Gemini --> LLM : 429 / 5xx
+    LLM --> Res : exception
+    Res --> SP : 502 Bad Gateway { message }
+    SP --> Utilisateur : affiche l'erreur
+  else succès
+    Gemini --> LLM : texte en Darija
+    LLM --> Res : traduction
+    Res --> SP : 200 OK { "translation": "..." }
+    SP --> Utilisateur : affiche la traduction
+  end
+end
+
+opt lecture à voix haute
+  Utilisateur -> SP : clic sur "Écouter"
+  SP -> SP : speechSynthesis.speak(traduction)
+end
+@enduml
