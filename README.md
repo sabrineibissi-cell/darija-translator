@@ -96,7 +96,7 @@ Les diagrammes UML correspondent à cette implémentation : voir [`docs/uml/Diag
 ## Limites connues
 
 - **Le service Java n'a jamais été compilé ni déployé** par moi : Maven Central n'était pas accessible dans l'environnement de développement. Les fichiers XML sont bien formés, mais `mvn package`, le déploiement sur WildFly et un appel réel à Gemini restent à faire sur votre machine. Les clients ont été testés contre des faux serveurs qui imitent le contrat de l'API, pas contre le vrai service.
-- Le modèle par défaut `gemini-2.5-flash` peut être retiré par Google : changer `GEMINI_MODEL` (une erreur `502 … HTTP 404` l'indique).
+- Le modèle par défaut `gemini-3.5-flash-lite` peut être retiré par Google (c'est déjà arrivé à `gemini-2.5-flash`, qui répondait `404 … no longer available to new users`) : changer `GEMINI_MODEL` (une erreur `502 … HTTP 404` l'indique).
 - Dans l'extension, le clic réel sur le menu contextuel et l'ouverture réelle du panneau latéral ne sont pas automatisables ; ils sont à vérifier à la main.
 - Application mobile : Android et iOS, la vraie dictée vocale (build de développement requis) et la voix arabe n'ont pas été testés.
 - Basic Auth envoie les identifiants en Base64 : utiliser **HTTPS** dès que le service n'est plus sur le poste local.

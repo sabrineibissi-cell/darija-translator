@@ -24,7 +24,7 @@ public class GeminiLlmService implements LlmService {
 
     public static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
     /** Modifiable avec la variable GEMINI_MODEL si Google retire ce modèle. */
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
+    public static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
     private static final Logger LOG = Logger.getLogger(GeminiLlmService.class.getName());
 

@@ -16,7 +16,7 @@ Projet : Mini Project 2 — *LLM-powered RESTful Web Service* (Pr. El Habib Nfao
 | Variable | Obligatoire | Défaut | Rôle |
 |---|---|---|---|
 | `GEMINI_API_KEY` | oui | — | Clé API Gemini (reste côté serveur) |
-| `GEMINI_MODEL` | non | `gemini-2.5-flash` | Modèle Gemini (à changer si Google le retire) |
+| `GEMINI_MODEL` | non | `gemini-3.5-flash-lite` | Modèle Gemini (à changer si Google le retire) |
 | `CORS_ALLOWED_ORIGIN` | non | `*` | Origine autorisée pour les appels depuis un navigateur |
 
 Ces valeurs se lisent dans les variables d'environnement du processus WildFly, ou dans des propriétés JVM (`-DGEMINI_API_KEY=...`).
