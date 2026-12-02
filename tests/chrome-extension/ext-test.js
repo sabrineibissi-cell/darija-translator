@@ -13,12 +13,47 @@ function check(name, cond, extra = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  -> ' + extra}`);
 }
 
+
+// Reconnaissance vocale et synthèse vocale simulées (le vrai micro n'est pas testable automatiquement).
+// Scénario : window.__scenario = { steps: [[délai_ms, 'start'|'result'|'error'|'end', {interim|final|error}]], finalOnStop }
+const fakeSpeechInit = () => {
+  window.__started = [];
+  window.__spoken = [];
+  class FakeRecognition {
+    start() {
+      window.__started.push({ lang: this.lang, interim: this.interimResults, continuous: this.continuous });
+      const scenario = window.__scenario || { steps: [] };
+      this._finalOnStop = scenario.finalOnStop;
+      this._timers = scenario.steps.map(([delay, type, props]) => setTimeout(() => this._fire(type, props || {}), delay));
+    }
+    _fire(type, props) {
+      if (type === 'result') {
+        const item = [{ transcript: props.final ?? props.interim, confidence: 0.9 }];
+        item.isFinal = props.final !== undefined;
+        return this.onresult && this.onresult({ resultIndex: 0, results: [item] });
+      }
+      const handler = this['on' + type];
+      return handler && handler(Object.assign(new Event(type), props));
+    }
+    stop() {
+      this._timers.forEach(clearTimeout);
+      if (this._finalOnStop) this._fire('result', { final: this._finalOnStop });
+      setTimeout(() => this._fire('end', {}), 10);
+    }
+  }
+  window.webkitSpeechRecognition = FakeRecognition;
+  window.SpeechRecognition = FakeRecognition;
+  speechSynthesis.speak = (u) => { window.__spoken.push({ text: u.text, lang: u.lang }); setTimeout(() => u.onend && u.onend(), 30); };
+  speechSynthesis.cancel = () => {};
+};
+
 (async () => {
   const server = await start(PORT);
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-profile-'));
   const context = await chromium.launchPersistentContext(userDir, {
     headless: false,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--no-sandbox'],
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--no-sandbox',
+      '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'], // micro simulé pour la page d'autorisation
   });
 
   let [sw] = context.serviceWorkers();
@@ -144,6 +179,105 @@ function check(name, cond, extra = '') {
   check(`lecture à voix haute : ${voices} voix disponible(s), comportement cohérent`,
     (voices === 0 ? /Aucune voix arabe/.test(st) : st === '' || /Aucune voix arabe/.test(st)) && ['Écouter', 'Arrêter'].includes(speakLabel),
     `voix=${voices} statut="${st}" bouton="${speakLabel}"`);
+
+  // 10b. Dictée et traduction voix-à-voix (reconnaissance et synthèse vocales simulées)
+  const voicePage = await context.newPage();
+  await voicePage.setViewportSize({ width: 420, height: 820 });
+  await voicePage.addInitScript(fakeSpeechInit);
+  voicePage.on('pageerror', (e) => pageErrors.push(String(e)));
+  await voicePage.goto(panelUrl);
+  await voicePage.evaluate(async (port) => {
+    await chrome.storage.session.clear();
+    await chrome.storage.local.set({ serverUrl: `http://localhost:${port}/translator/api`, username: 'sabrine', password: 'Pä55wörd' });
+  }, PORT);
+  await voicePage.reload();
+  const vStatus = () => voicePage.locator('#status').innerText();
+  const vLabel = () => voicePage.locator('#micBtn').innerText();
+  const spokenCount = () => voicePage.evaluate(() => window.__spoken.length);
+  const scenario = (sc) => voicePage.evaluate((x) => { window.__scenario = x; window.__started.length = 0; window.__spoken.length = 0; }, sc);
+  const waitStatus = (re) => voicePage.waitForFunction((src) => new RegExp(src).test(document.getElementById('status').textContent), re.source, { timeout: 8000 });
+  const posts = () => requests.filter((r) => r.method === 'POST');
+
+  check('bouton Dicter affiché quand la reconnaissance vocale existe', await voicePage.locator('#micBtn').isVisible() && (await vLabel()) === 'Dicter');
+
+  // Langue « détection automatique » : refusée
+  await scenario({ steps: [] });
+  await voicePage.click('#micBtn');
+  check('dictée en mode Auto : demande de choisir la langue, sans démarrer', /Choisissez d'abord la langue/.test(await vStatus()) && (await voicePage.evaluate(() => window.__started.length)) === 0, await vStatus());
+
+  // Dictée complète (français) : texte partiel affiché, traduction, lecture automatique
+  await voicePage.selectOption('#sourceLang', 'French');
+  requests.length = 0;
+  await scenario({ steps: [[20, 'start'], [100, 'result', { interim: 'Bonj' }], [800, 'result', { final: 'Bonjour le monde' }], [850, 'end']] });
+  await voicePage.click('#micBtn');
+  await voicePage.waitForFunction(() => document.getElementById('source').value === 'Bonj');
+  check('texte partiel affiché pendant la dictée', true);
+  check('bouton devenu « Arrêter » pendant l\'écoute', (await vLabel()) === 'Arrêter' && /écoute/.test(await vStatus()), `${await vLabel()} / ${await vStatus()}`);
+  await voicePage.waitForFunction(() => document.getElementById('result').textContent === 'DARIJA: Bonjour le monde', null, { timeout: 8000 });
+  check('texte dicté traduit', (await voicePage.locator('#source').inputValue()) === 'Bonjour le monde');
+  const dictated = await voicePage.evaluate(() => window.__started[0]);
+  check('reconnaissance lancée en fr-FR, résultats partiels, une phrase', dictated.lang === 'fr-FR' && dictated.interim === true && dictated.continuous === false, JSON.stringify(dictated));
+  check('requête envoyée avec la langue source', posts().length === 1 && JSON.parse(posts()[0].body).text === 'Bonjour le monde' && JSON.parse(posts()[0].body).sourceLang === 'French');
+  await voicePage.waitForFunction(() => window.__spoken.length === 1, null, { timeout: 5000 });
+  const spokenFirst = await voicePage.evaluate(() => window.__spoken[0]);
+  check('voix-à-voix : la traduction est lue automatiquement', spokenFirst.text === 'DARIJA: Bonjour le monde' && spokenFirst.lang.startsWith('ar'), JSON.stringify(spokenFirst));
+  check('bouton revenu à « Dicter »', (await vLabel()) === 'Dicter');
+
+  // Arrêt manuel : le texte partiel est traduit
+  await voicePage.selectOption('#sourceLang', 'English');
+  await scenario({ steps: [[20, 'start'], [100, 'result', { interim: 'Hello there' }]], finalOnStop: 'Hello there' });
+  await voicePage.click('#micBtn');
+  await voicePage.waitForFunction(() => document.getElementById('micBtn').textContent === 'Arrêter');
+  await voicePage.waitForFunction(() => document.getElementById('source').value === 'Hello there');
+  await voicePage.click('#micBtn');
+  await voicePage.waitForFunction(() => document.getElementById('result').textContent === 'DARIJA: Hello there', null, { timeout: 8000 });
+  await voicePage.waitForFunction(() => window.__spoken.length === 1, null, { timeout: 5000 });
+  check('arrêt manuel : le texte reconnu est traduit puis lu', (await voicePage.evaluate(() => window.__started[0].lang)) === 'en-US');
+
+  // Erreurs de la reconnaissance
+  requests.length = 0;
+  await scenario({ steps: [[20, 'start'], [60, 'error', { error: 'no-speech' }], [80, 'end']] });
+  await voicePage.click('#micBtn');
+  await waitStatus(/Aucune parole détectée/);
+  check('aucune parole : message, aucune requête envoyée', posts().length === 0 && (await vLabel()) === 'Dicter');
+  await scenario({ steps: [[20, 'start'], [60, 'end']] });
+  await voicePage.click('#micBtn');
+  await waitStatus(/Aucune parole détectée/);
+  check('fin sans résultat : même message', true);
+  await scenario({ steps: [[20, 'start'], [60, 'error', { error: 'network' }], [80, 'end']] });
+  await voicePage.click('#micBtn');
+  await waitStatus(/service en ligne/);
+  check('erreur réseau de la reconnaissance : message explicite', true);
+  await scenario({ steps: [[20, 'start'], [60, 'error', { error: 'audio-capture' }], [80, 'end']] });
+  await voicePage.click('#micBtn');
+  await waitStatus(/Aucun micro détecté/);
+  check('aucun micro : message explicite', true);
+
+  // Erreur du service pendant la traduction vocale : rien n'est lu
+  await scenario({ steps: [[20, 'start'], [60, 'result', { final: 'FAIL now' }], [80, 'end']] });
+  await voicePage.click('#micBtn');
+  await waitStatus(/Translation failed/);
+  await voicePage.waitForTimeout(300);
+  check('traduction en erreur : rien n\'est lu à voix haute', (await spokenCount()) === 0);
+
+  // Micro non autorisé : ouverture de la page d'autorisation, qui obtient le micro
+  await scenario({ steps: [[20, 'start'], [60, 'error', { error: 'not-allowed' }], [80, 'end']] });
+  const [permTab] = await Promise.all([context.waitForEvent('page', { timeout: 8000 }), voicePage.click('#micBtn')]);
+  await permTab.waitForLoadState();
+  check('micro refusé : la page d\'autorisation s\'ouvre', permTab.url() === `chrome-extension://${extId}/mic-permission.html`, permTab.url());
+  check('micro refusé : le panneau explique quoi faire', /Autorisez le micro/.test(await vStatus()), await vStatus());
+  await permTab.click('#allowBtn');
+  await permTab.waitForFunction(() => /Micro autorisé|refusé|Aucun micro/.test(document.getElementById('status').textContent), null, { timeout: 8000 });
+  check('page d\'autorisation : getUserMedia obtient le micro (micro simulé)', /Micro autorisé/.test(await permTab.locator('#status').innerText()), await permTab.locator('#status').innerText());
+  await permTab.close();
+
+  // Navigateur sans reconnaissance vocale : bouton masqué
+  const noVoicePage = await context.newPage();
+  await noVoicePage.addInitScript(() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; });
+  await noVoicePage.goto(panelUrl);
+  check('sans reconnaissance vocale : bouton Dicter masqué', !(await noVoicePage.locator('#micBtn').isVisible()));
+  await noVoicePage.close();
+  await voicePage.close();
 
   // 11. Capture d'écran de l'état final
   if (SHOT) {

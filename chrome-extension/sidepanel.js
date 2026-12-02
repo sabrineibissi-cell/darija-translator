@@ -1,5 +1,5 @@
 // Logique du panneau latéral : réception du texte sélectionné, appel du service REST,
-// affichage de la traduction, copie et lecture à voix haute.
+// affichage de la traduction, copie, lecture à voix haute et dictée (traduction voix-à-voix).
 
 const DEFAULT_SETTINGS = {
   serverUrl: "http://localhost:8080/translator/api",
@@ -16,6 +16,7 @@ const els = {
   sourceLang: $("sourceLang"),
   counter: $("counter"),
   translateBtn: $("translateBtn"),
+  micBtn: $("micBtn"),
   result: $("result"),
   copyBtn: $("copyBtn"),
   speakBtn: $("speakBtn"),
@@ -28,9 +29,20 @@ const els = {
   testBtn: $("testBtn"),
 };
 
+// Langue parlée pour la reconnaissance vocale, selon la « langue source » choisie.
+const RECOGNITION_LANGS = {
+  English: "en-US",
+  French: "fr-FR",
+  Spanish: "es-ES",
+  German: "de-DE",
+  "Standard Arabic": "ar-SA",
+};
+const SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
+
 let lastHandledId = null;
 let busy = false;
 let speaking = false;
+let recognition = null; // reconnaissance en cours, sinon null
 
 // ---------- Utilitaires ----------
 
@@ -113,24 +125,25 @@ function setResult(text) {
 
 // ---------- Traduction ----------
 
+/** Traduit le texte saisi. Renvoie true si une traduction a été affichée. */
 async function translate() {
-  if (busy) return;
+  if (busy) return false;
   const text = els.source.value.trim();
 
   if (!text) {
     setStatus("Entrez ou sélectionnez un texte à traduire.", "error");
-    return;
+    return false;
   }
   if (text.length > MAX_LENGTH) {
     setStatus(`Le texte est trop long (${text.length} caractères, maximum ${MAX_LENGTH}).`, "error");
-    return;
+    return false;
   }
 
   const settings = await loadSettings();
   if (!settings.username || !settings.password) {
     els.settings.open = true;
     setStatus("Renseignez d'abord votre nom d'utilisateur et votre mot de passe dans les paramètres.", "error");
-    return;
+    return false;
   }
 
   stopSpeaking();
@@ -145,7 +158,7 @@ async function translate() {
     if (response.ok) {
       const data = await response.json();
       setResult(data.translation);
-      return;
+      return true;
     }
 
     setResult("");
@@ -156,9 +169,11 @@ async function translate() {
       const message = await readErrorMessage(response);
       setStatus(message || `Erreur du serveur (${response.status}).`, "error");
     }
+    return false;
   } catch (error) {
     setResult("");
     setStatus(describeFailure(error), "error");
+    return false;
   } finally {
     setBusy(false);
   }
@@ -231,6 +246,112 @@ function speakResult() {
   window.speechSynthesis.speak(utterance);
 }
 
+// ---------- Dictée et traduction voix-à-voix ----------
+
+function setListening(value) {
+  els.micBtn.textContent = value ? "Arrêter" : "Dicter";
+  els.micBtn.setAttribute("aria-label", value ? "Arrêter la dictée" : "Dicter");
+  els.micBtn.classList.toggle("listening", value);
+}
+
+/** Message affiché pour une erreur de la reconnaissance vocale (codes de l'API Web Speech). */
+function describeRecognitionError(code) {
+  switch (code) {
+    case "no-speech":
+      return "Aucune parole détectée. Appuyez sur « Dicter » et parlez plus près du micro.";
+    case "audio-capture":
+      return "Aucun micro détecté sur cet appareil.";
+    case "network":
+      return "Reconnaissance vocale indisponible : Chrome utilise un service en ligne, vérifiez votre connexion Internet.";
+    case "language-not-supported":
+      return "Cette langue n'est pas prise en charge par la reconnaissance vocale.";
+    default:
+      return `Erreur de reconnaissance vocale (${code}).`;
+  }
+}
+
+/** Ouvre la page qui demande l'accès au micro (le panneau latéral ne peut pas toujours afficher la demande). */
+function openMicPermissionPage() {
+  chrome.tabs.create({ url: chrome.runtime.getURL("mic-permission.html") });
+  setStatus(
+    "Autorisez le micro dans l'onglet qui vient de s'ouvrir, puis revenez ici et appuyez de nouveau sur « Dicter ».",
+    "info"
+  );
+}
+
+function toggleDictation() {
+  if (recognition) {
+    recognition.stop(); // déclenche onend, qui lance la traduction du texte déjà reconnu
+    return;
+  }
+
+  const lang = RECOGNITION_LANGS[els.sourceLang.value];
+  if (!lang) {
+    setStatus("Choisissez d'abord la langue source (pas « Détection automatique ») : la reconnaissance vocale doit connaître la langue parlée.", "error");
+    return;
+  }
+
+  stopSpeaking();
+  const rec = new SpeechRecognitionImpl();
+  rec.lang = lang;
+  rec.interimResults = true; // affiche le texte pendant que vous parlez
+  rec.continuous = false; // s'arrête après la première phrase
+  rec.maxAlternatives = 1;
+
+  let finalText = "";
+  let interimText = "";
+  let errorCode = null;
+
+  rec.onstart = () => {
+    setListening(true);
+    setStatus("Je vous écoute… parlez maintenant.", "info");
+  };
+  rec.onresult = (event) => {
+    interimText = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const alternative = event.results[i][0];
+      if (event.results[i].isFinal) finalText += alternative.transcript;
+      else interimText += alternative.transcript;
+    }
+    els.source.value = (finalText + interimText).trim();
+    updateCounter();
+  };
+  rec.onerror = (event) => {
+    if (event.error !== "aborted") errorCode = event.error;
+  };
+  rec.onend = async () => {
+    recognition = null;
+    setListening(false);
+
+    if (errorCode === "not-allowed" || errorCode === "service-not-allowed") {
+      openMicPermissionPage();
+      return;
+    }
+    if (errorCode) {
+      setStatus(describeRecognitionError(errorCode), "error");
+      return;
+    }
+    const text = (finalText + interimText).trim();
+    if (!text) {
+      setStatus(describeRecognitionError("no-speech"), "error");
+      return;
+    }
+
+    // Traduction voix-à-voix : le texte dicté est traduit, puis la traduction est lue à voix haute.
+    els.source.value = text;
+    updateCounter();
+    if (await translate()) speakResult();
+  };
+
+  recognition = rec;
+  try {
+    rec.start();
+  } catch (_) {
+    recognition = null;
+    setStatus("Impossible de démarrer la reconnaissance vocale.", "error");
+  }
+}
+
 // ---------- Paramètres ----------
 
 async function saveSettings() {
@@ -296,6 +417,10 @@ async function testConnection() {
 els.translateBtn.addEventListener("click", translate);
 els.copyBtn.addEventListener("click", copyResult);
 els.speakBtn.addEventListener("click", speakResult);
+if (SpeechRecognitionImpl) {
+  els.micBtn.hidden = false;
+  els.micBtn.addEventListener("click", toggleDictation);
+}
 els.saveBtn.addEventListener("click", saveSettings);
 els.testBtn.addEventListener("click", testConnection);
 els.source.addEventListener("input", updateCounter);

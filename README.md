@@ -15,7 +15,7 @@ Mini Project 2 (Pr. El Habib Nfaoui) : un **service web RESTful Java** qui tradu
 | Dossier | Rôle | Technologies |
 |---|---|---|
 | [`translator-service/`](translator-service) | Service REST + Basic Auth du conteneur + appel au LLM | Jakarta EE 10, JAX-RS, CDI, WildFly 31+, Maven |
-| [`chrome-extension/`](chrome-extension) | Traduit le texte sélectionné dans le panneau latéral (menu contextuel) ; lecture vocale | Chrome Manifest V3, `sidePanel`, `contextMenus` |
+| [`chrome-extension/`](chrome-extension) | Traduit le texte sélectionné dans le panneau latéral (menu contextuel) ; lecture vocale ; dictée avec traduction voix-à-voix | Chrome Manifest V3, `sidePanel`, `contextMenus` |
 | [`clients/python-client/`](clients/python-client) | Client en ligne de commande et bibliothèque | Python 3 |
 | [`clients/php-client/`](clients/php-client) | Bibliothèque, ligne de commande et page web | PHP 8 |
 | [`mobile/darija-translator-app/`](mobile/darija-translator-app) | Application mobile avec dictée et traduction vocale | React Native, Expo SDK 58 |
@@ -90,14 +90,14 @@ Les diagrammes UML correspondent à cette implémentation : voir [`docs/uml/Diag
 | Client PHP | `php tests/run_tests.php` dans `clients/php-client` | 13 tests contre un faux serveur | exécutés, réussis |
 | Application mobile | `npm test` dans `mobile/darija-translator-app` | 17 tests de la couche API | exécutés, réussis |
 | Application mobile (interface) | version web pilotée dans Chromium | 30 vérifications, dictée et synthèse vocales simulées | exécutées, réussies |
-| Extension Chrome | `node tests/chrome-extension/ext-test.js` (Playwright, Chromium avec écran, ex. `xvfb-run`) | 27 vérifications du panneau, des réglages et des erreurs | exécutées, réussies |
+| Extension Chrome | `node tests/chrome-extension/ext-test.js` (Playwright, Chromium avec écran, ex. `xvfb-run`) | 46 vérifications du panneau, des réglages, des erreurs et de la dictée (reconnaissance vocale simulée) | exécutées, réussies |
 | Service Java | `mvn test` dans `translator-service` | 7 tests du client Gemini contre un faux serveur | **non exécutés** |
 
 ## Limites connues
 
 - **Le service Java n'a jamais été compilé ni déployé** par moi : Maven Central n'était pas accessible dans l'environnement de développement. Les fichiers XML sont bien formés, mais `mvn package`, le déploiement sur WildFly et un appel réel à Gemini restent à faire sur votre machine. Les clients ont été testés contre des faux serveurs qui imitent le contrat de l'API, pas contre le vrai service.
 - Le modèle par défaut `gemini-3.5-flash-lite` peut être retiré par Google (c'est déjà arrivé à `gemini-2.5-flash`, qui répondait `404 … no longer available to new users`) : changer `GEMINI_MODEL` (une erreur `502 … HTTP 404` l'indique).
-- Dans l'extension, le clic réel sur le menu contextuel et l'ouverture réelle du panneau latéral ne sont pas automatisables ; ils sont à vérifier à la main.
+- Dans l'extension, le clic réel sur le menu contextuel, l'ouverture réelle du panneau latéral et la vraie reconnaissance vocale (dictée) ne sont pas automatisables ; ils sont à vérifier à la main.
 - Application mobile : Android et iOS, la vraie dictée vocale (build de développement requis) et la voix arabe n'ont pas été testés.
 - Basic Auth envoie les identifiants en Base64 : utiliser **HTTPS** dès que le service n'est plus sur le poste local.
 

@@ -83,8 +83,8 @@ button {
 button:hover:not(:disabled) { border-color: var(--primary); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.primary {
-  width: 100%;
-  margin-top: 10px;
+  flex: 1; /* occupe la place restante à côté du bouton Dicter */
+  margin-top: 0;
   color: var(--primary-fg);
   background: var(--primary);
   border-color: var(--primary);
@@ -116,3 +116,10 @@ details { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px
 summary { cursor: pointer; font-weight: 600; }
 .field { margin-top: 10px; }
 .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+
+button.listening {
+  color: var(--error-fg);
+  background: var(--error-bg);
+  border-color: var(--error-fg);
+  font-weight: 600;
+}
