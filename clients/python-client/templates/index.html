@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="translate-url" content="/api/translate">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Traducteur Darija</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>Traducteur Darija</h1>
+  <p class="subtitle">Traduisez un texte en darija marocaine, à l'écrit ou à la voix.</p>
+  <noscript><p class="status error">Cette page a besoin de JavaScript.</p></noscript>
+
+  <label for="text">Texte à traduire</label>
+  <textarea id="text" rows="5" autofocus></textarea>
+
+  <div class="row options">
+    <label for="source">Langue source</label>
+    <select id="source">
+      {% for value, label in languages %}
+        <option value="{{ value }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <span id="counter" class="counter"></span>
+  </div>
+
+  <div class="row actions">
+    <button id="translateBtn" class="primary" type="button">Traduire</button>
+    <button id="micBtn" type="button" aria-label="Dicter" title="Dicter le texte à traduire (la traduction est ensuite lue à voix haute)" hidden>Dicter</button>
+  </div>
+  <p id="voiceHint" class="hint" hidden>La dictée nécessite un navigateur Chrome ou Edge.</p>
+
+  <label id="resultTitle">Traduction en Darija</label>
+  <div id="result" class="result" dir="rtl" lang="ar" aria-labelledby="resultTitle"></div>
+  <div class="row result-actions">
+    <button id="copyBtn" type="button">Copier</button>
+    <button id="speakBtn" type="button">Écouter</button>
+  </div>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

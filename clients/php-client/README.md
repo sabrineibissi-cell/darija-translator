@@ -4,7 +4,7 @@ Client PHP (cURL) pour le service `translator-service`, avec :
 
 - `TranslatorClient.php` : la classe réutilisable (`translate($text, $sourceLang)`)
 - `translate_cli.php` : utilisation en ligne de commande
-- `index.php` : page web de démonstration (formulaire)
+- `index.php` + `api.php` + `assets/` : **interface web** (traduire, dicter, copier, écouter) ; `web_common.php` contient la logique commune (validation, jeton CSRF, appel du service)
 
 ## Prérequis
 
@@ -41,16 +41,27 @@ try {
 }
 ```
 
+## Interface web : fonctions
+
+- **Traduire** (ou `Ctrl+Entrée`) : choix de la langue source, ou détection automatique.
+- **Copier** la traduction ; **Écouter** : lecture à voix haute (synthèse vocale du navigateur, voix arabe si elle est installée).
+- **Dicter** : choisir d'abord la langue source (pas « Détection automatique »), appuyer sur **Dicter** et parler ; le texte reconnu s'affiche, il est traduit, puis la traduction est **lue à voix haute** (traduction voix-à-voix). Chrome ou Edge sont nécessaires, avec une connexion Internet (reconnaissance vocale en ligne) ; à la première dictée, le navigateur demande l'autorisation du micro (autoriser). Sur `http://localhost`, le micro est autorisé ; sur une autre adresse, il faut HTTPS.
+
 ## Tests
 
 ```bash
 php tests/run_tests.php
 ```
 
-13 tests contre un faux serveur (serveur PHP intégré) : succès, UTF-8 arabe et accentué, Basic Auth, 401, 502, page d'erreur HTML, réponse invalide, serveur injoignable, délai dépassé. Aucun appel à Gemini, aucun WildFly nécessaire.
+29 tests contre un faux serveur (serveur PHP intégré) : 13 sur le client (succès, UTF-8 arabe et accentué, Basic Auth, 401, 502, page d'erreur HTML, réponse invalide, serveur injoignable, délai dépassé) et 16 sur la logique de l'interface web (jeton CSRF, validations, langue, configuration absente, erreurs du service). Aucun appel à Gemini, aucun WildFly nécessaire.
+
+L'interface complète (dictée, lecture, copie…) est testée dans Chromium par `tests/web-clients/run.sh` à la racine du dépôt (voir le README principal).
 
 ## Sécurité de la page web
 
+- Les identifiants du service restent dans `config.php` / l'environnement du serveur PHP : ni la page, ni `app.js`, ni le navigateur ne les voient.
+- En-têtes `Content-Security-Policy` (aucune ressource extérieure), `X-Content-Type-Options`, `Referrer-Policy`.
 - Jeton CSRF en session (la page consomme le quota du LLM) ; liste blanche des langues ; sortie échappée (`htmlspecialchars`).
 - Limite de 5000 caractères, comme le serveur.
 - Pour un usage public, ajouter une authentification des visiteurs et HTTPS : la page n'en a pas.
+- `assets/app.js` et `assets/style.css` sont identiques à `static/` du client Python (même interface).

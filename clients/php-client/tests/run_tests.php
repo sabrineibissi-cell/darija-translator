@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../TranslatorClient.php';
+require __DIR__ . '/../web_common.php';
 
 // ---- petit cadre de test ----
 $passed = 0;
@@ -87,6 +88,34 @@ expectError('serveur injoignable',
     null, 'Impossible de joindre');
 expectError('délai dépassé',
     fn() => (new TranslatorClient($url, 'sabrine', 'Translator#2026', 1))->translate('SLOW'), null, 'trop de temps');
+
+// ---- interface web : handleTranslateRequest (web_common.php) ----
+$cfg = ['base_url' => $url, 'username' => 'sabrine', 'password' => 'Translator#2026'];
+$tok = 'jeton-de-test';
+[$st, $body] = handleTranslateRequest(['text' => '  Hello  ', 'sourceLang' => 'French'], $tok, $tok, $cfg);
+check('web : traduction réussie (texte nettoyé, langue transmise)', $st === 200 && $body === ['translation' => 'DARIJA(French): Hello'], json_encode($body));
+[$st, $body] = handleTranslateRequest(['text' => 'Hi', 'sourceLang' => null], $tok, $tok, $cfg);
+check('web : langue absente -> détection automatique', $st === 200 && $body['translation'] === 'DARIJA: Hi');
+[$st, $body] = handleTranslateRequest(['text' => 'Hi', 'sourceLang' => ''], $tok, $tok, $cfg);
+check('web : langue vide -> détection automatique', $st === 200 && $body['translation'] === 'DARIJA: Hi');
+[$st] = handleTranslateRequest(['text' => 'Hi'], 'faux', $tok, $cfg);
+check('web : jeton CSRF incorrect -> 403', $st === 403);
+[$st] = handleTranslateRequest(['text' => 'Hi'], '', '', $cfg);
+check('web : session sans jeton -> 403', $st === 403);
+foreach ([[null, 'corps absent'], [[], 'text manquant'], [['text' => 42], 'text numérique'], [['text' => '   '], 'texte vide'],
+          [['text' => str_repeat('a', 5001)], 'texte trop long'], [['text' => 'Hi', 'sourceLang' => 'Klingon'], 'langue inconnue'],
+          [['text' => 'Hi', 'sourceLang' => 7], 'langue non textuelle']] as [$payload, $label]) {
+    [$st] = handleTranslateRequest($payload, $tok, $tok, $cfg);
+    check("web : requête invalide ($label) -> 400", $st === 400, (string) $st);
+}
+[$st] = handleTranslateRequest(['text' => str_repeat('é', 5000)], $tok, $tok, $cfg);
+check('web : 5000 caractères accentués acceptés', $st === 200, (string) $st);
+[$st, $body] = handleTranslateRequest(['text' => 'Hi'], $tok, $tok, ['base_url' => $url, 'username' => '', 'password' => '']);
+check('web : service non configuré -> 500', $st === 500 && str_contains($body['message'], 'config.php'));
+[$st, $body] = handleTranslateRequest(['text' => 'FAIL please'], $tok, $tok, $cfg);
+check('web : erreur du service -> 502 avec son message', $st === 502 && str_contains($body['message'], 'Translation failed'), json_encode($body));
+[$st, $body] = handleTranslateRequest(['text' => 'Hi'], $tok, $tok, ['base_url' => $url, 'username' => 'sabrine', 'password' => 'faux']);
+check('web : mauvais identifiants du service -> 502 « Identifiants incorrects »', $st === 502 && str_contains($body['message'], 'Identifiants incorrects'));
 
 echo "\n$passed réussis, $failed échoués\n";
 exit($failed === 0 ? 0 : 1);
