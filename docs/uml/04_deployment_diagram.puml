@@ -27,8 +27,8 @@ skinparam component {
 }
 
 node "Poste du développeur / Serveur" as Server <<serveur>> {
-  node "JVM (Java 17+)" as JVM {
-    node "Serveur d'applications WildFly" as Container {
+  node "JVM (Java 21+)" as JVM {
+    node "WildFly 42.0.0.Final" as Container {
       component "Sécurité Basic Auth\n(Elytron, ApplicationRealm)" as Sec
       artifact "translator.war\n(Jakarta REST / RESTEasy)" as War
       component "TranslatorResource" as R
@@ -42,20 +42,20 @@ node "Navigateur Chrome" as Chrome <<client>> {
   artifact "Extension Manifest V3\n(background.js + sidePanel)" as Ext
 }
 
-node "Serveur web (Apache / PHP)" as PHP <<client>> {
-  artifact "client.php" as PhpApp
+node "Serveur PHP 8" as PHP <<client>> {
+  artifact "Client PHP\n(page web + CLI, cURL)" as PhpApp
 }
 
 node "Machine Python" as Py <<client>> {
-  artifact "client.py (requests)" as PyApp
+  artifact "Client Python\n(Flask + requests)" as PyApp
 }
 
-node "Smartphone Android / iOS" as Mobile <<client>> {
-  artifact "Application React Native" as RN
+node "Smartphone (Expo Go)" as Mobile <<client>> {
+  artifact "Application React Native\n(Expo)" as RN
 }
 
 cloud "Google Cloud" as Cloud <<externe>> {
-  node "Gemini API\n(modèle Flash)" as Gemini
+  node "Gemini API\n(gemini-3.5-flash-lite)" as Gemini
 }
 
 Ext --> Container : HTTP/JSON\nPOST /translator/api/translate (Basic Auth)
