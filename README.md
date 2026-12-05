@@ -79,7 +79,7 @@ Codes d'erreur :
 - **Extension Chrome** : `host_permissions` pour localhost et `fetch` sans cookies, ce qui évite les soucis de CORS. Le mot de passe est encodé en UTF-8.
 - **Autres clients web** : un filtre CORS (`CORS_ALLOWED_ORIGIN`) et des chemins `OPTIONS` et `health` publics, parce que le préflight CORS part sans identifiants.
 
-Les diagrammes UML (cas d'utilisation, classes, séquence, déploiement) correspondent à cette implémentation. Dans [`docs/uml/Diagrammes_UML_Traducteur_Darija.pdf`](docs/uml/Diagrammes_UML_Traducteur_Darija.pdf), chaque diagramme a une petite introduction et une explication simple. Le même document existe en Word (`Diagrammes_UML_Traducteur_Darija.docx`), et la conclusion explique le rôle de l'interopérabilité dans le projet. Les sources PlantUML sont dans le même dossier.
+Les diagrammes UML (cas d'utilisation, classes, séquence, déploiement) correspondent à cette implémentation. Dans [`docs/uml/Diagrammes_UML_Traducteur_Darija.pdf`](docs/uml/Diagrammes_UML_Traducteur_Darija.pdf), chaque diagramme a une petite introduction et une explication simple et la conclusion explique le rôle de l'interopérabilité dans le projet. Les sources PlantUML sont dans le même dossier.
 
 ## Tests
 
