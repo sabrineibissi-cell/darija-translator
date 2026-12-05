@@ -1,6 +1,6 @@
-# Client Python — Traducteur Darija
+# Client Python : Traducteur Darija
 
-Client en ligne de commande, bibliothèque (`requests`) et **interface web** (Flask) pour le service `translator-service`.
+Un client pour mon service `translator-service`, avec trois usages : la ligne de commande, une bibliothèque (`requests`) et une interface web (Flask).
 
 ## Installation
 
@@ -12,13 +12,13 @@ pip install -r requirements.txt
 
 Trois variables d'environnement (ou les options `--url`, `-u`, `-p`) :
 
-| Variable | Défaut | Rôle |
+| Variable | Défaut | À quoi elle sert |
 |---|---|---|
-| `TRANSLATOR_URL` | `http://localhost:8080/translator/api` | URL du service |
-| `TRANSLATOR_USER` | — | Utilisateur créé avec `add-user.sh` dans WildFly |
-| `TRANSLATOR_PASSWORD` | — | Mot de passe |
+| `TRANSLATOR_URL` | `http://localhost:8080/translator/api` | L'URL du service |
+| `TRANSLATOR_USER` | aucun | L'utilisateur créé avec `add-user.sh` dans WildFly |
+| `TRANSLATOR_PASSWORD` | aucun | Son mot de passe |
 
-Si l'utilisateur ou le mot de passe manque, le script les demande (le mot de passe n'est pas affiché).
+S'il manque l'utilisateur ou le mot de passe, le script les demande (le mot de passe ne s'affiche pas).
 
 ```bash
 # Linux / macOS
@@ -39,24 +39,24 @@ python translate_client.py "Where is the train station?" --source English
 echo "Bonjour tout le monde" | python translate_client.py -
 ```
 
+Le code de sortie est `0` si tout va bien et `1` en cas d'erreur (le message va sur la sortie d'erreur).
+
 ### Interface web (traduire, dicter, copier, écouter)
 
 ```bash
 python web_app.py              # puis ouvrir http://127.0.0.1:5000 dans Chrome ou Edge
-python web_app.py --port 8000  # autre port
+python web_app.py --port 8000  # pour un autre port
 ```
 
-Si `TRANSLATOR_USER` / `TRANSLATOR_PASSWORD` ne sont pas définis, ils sont demandés au démarrage. La page :
+Si `TRANSLATOR_USER` et `TRANSLATOR_PASSWORD` ne sont pas définis, ils sont demandés au démarrage. Sur la page :
 
-- **Traduire** (ou `Ctrl+Entrée`) : choix de la langue source, ou détection automatique.
-- **Copier** la traduction ; **Écouter** : lecture à voix haute (synthèse vocale du navigateur, voix arabe si elle est installée).
-- **Dicter** : choisir d'abord la langue source (pas « Détection automatique »), appuyer sur **Dicter** et parler ; le texte reconnu s'affiche, il est traduit, puis la traduction est **lue à voix haute** (traduction voix-à-voix). Chrome ou Edge sont nécessaires, avec une connexion Internet (reconnaissance vocale en ligne) ; à la première dictée, le navigateur demande l'autorisation du micro (autoriser).
+- Traduire (ou `Ctrl+Entrée`) : choisir la langue source, ou laisser la détection automatique.
+- Copier la traduction, ou l'écouter (synthèse vocale du navigateur, avec une voix arabe si elle est installée).
+- Dicter : choisir d'abord la langue source (pas « Détection automatique »), appuyer sur *Dicter* et parler. Le texte reconnu s'affiche, il est traduit, puis la traduction est lue à voix haute. Il faut Chrome ou Edge et une connexion Internet (la reconnaissance vocale est en ligne). À la première dictée, le navigateur demande l'autorisation du micro.
 
-Le navigateur ne parle qu'à `web_app.py` : les identifiants du service restent dans le processus Python, jamais dans la page. L'application écoute sur `127.0.0.1` (cet ordinateur seulement) ; ne l'exposez pas sur Internet sans HTTPS ni authentification des visiteurs.
+Le navigateur ne parle qu'à `web_app.py`. Les identifiants du service restent dans le processus Python et n'arrivent jamais dans la page. L'application écoute sur `127.0.0.1`, donc seulement sur cet ordinateur. Il ne faut pas l'exposer sur Internet sans HTTPS et sans authentification des visiteurs.
 
-Le code de sortie de la ligne de commande est `0` en cas de succès, `1` en cas d'erreur (message sur la sortie d'erreur).
-
-Comme bibliothèque :
+### Comme bibliothèque
 
 ```python
 from translate_client import translate, TranslatorError
@@ -73,12 +73,14 @@ except TranslatorError as e:
 python -m unittest -v
 ```
 
-26 tests : 16 sur le client (faux serveur local : succès, UTF-8 arabe et accentué, en-tête Basic Auth, 401, 502, page d'erreur HTML, serveur injoignable, délai dépassé, ligne de commande) et 10 sur l'interface web (`test_web_app.py` : jeton CSRF, validations, identifiants absents de la page, erreurs du service en 502). Aucun appel à Gemini, aucun serveur WildFly nécessaire.
+Il y a 26 tests : 16 sur le client (succès, UTF-8 arabe et accentué, en-tête Basic Auth, 401, 502, page d'erreur HTML, serveur injoignable, délai dépassé, ligne de commande) et 10 sur l'interface web dans `test_web_app.py` (jeton CSRF, validations, identifiants absents de la page, erreurs du service). Ils utilisent un faux serveur local, donc ni Gemini ni WildFly ne sont nécessaires.
 
-L'interface complète (dictée, lecture, copie…) est testée dans Chromium par `tests/web-clients/run.sh` à la racine du dépôt (voir le README principal).
+J'ai aussi essayé le client avec le vrai service (WildFly et Gemini), après avoir vérifié l'API avec Postman.
+
+L'interface complète (dictée, lecture, copie...) est testée dans Chromium par `tests/web-clients/run.sh`, à la racine du dépôt (voir le README principal).
 
 ## Notes
 
-- L'en-tête `Authorization` est construit en UTF-8 (comme le décode le serveur) : un mot de passe accentué fonctionne.
-- `static/app.js` et `static/style.css` sont identiques à `assets/` du client PHP (même interface).
-- Le délai maximal est de 40 s (`timeout=`), car le LLM peut être lent.
+- L'en-tête `Authorization` est construit en UTF-8, comme le serveur le décode : un mot de passe avec des accents marche.
+- `static/app.js` et `static/style.css` sont les mêmes fichiers que dans `assets/` du client PHP, pour avoir la même interface.
+- Le délai maximum est de 40 secondes (`timeout=`) parce que le LLM peut être lent.
