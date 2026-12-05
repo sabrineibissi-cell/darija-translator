@@ -37,3 +37,11 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     .set({ pending: { id: crypto.randomUUID(), text, at: Date.now() } })
     .catch((error) => console.error("Enregistrement du texte impossible :", error));
 });
+
+// Sélection automatique : le script de la page envoie le texte ; le panneau (s'il est ouvert) le traduit.
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message?.type !== "selection" || typeof message.text !== "string") return;
+  chrome.storage.session
+    .set({ selection: { id: crypto.randomUUID(), text: message.text.trim().slice(0, 5000), at: Date.now() } })
+    .catch((error) => console.error("Enregistrement de la sélection impossible :", error));
+});

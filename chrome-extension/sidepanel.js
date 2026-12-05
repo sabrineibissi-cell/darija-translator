@@ -192,8 +192,33 @@ async function consumePending({ onLoad = false } = {}) {
   await translate();
 }
 
+// Sélection automatique (sans clic droit) : seulement si le panneau est déjà ouvert.
+// Si une traduction est en cours, la dernière sélection est mise en attente puis traitée ensuite.
+let queuedSelection = null;
+
+async function runSelection(selection) {
+  lastHandledId = selection.id;
+  els.source.value = selection.text;
+  updateCounter();
+  await translate();
+  if (queuedSelection) {
+    const next = queuedSelection;
+    queuedSelection = null;
+    await runSelection(next);
+  }
+}
+
+async function consumeSelection() {
+  const { selection } = await chrome.storage.session.get("selection");
+  if (!selection || selection.id === lastHandledId || !selection.text) return;
+  if (busy) { queuedSelection = selection; return; }
+  await runSelection(selection);
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "session" && changes.pending) consumePending();
+  if (area !== "session") return;
+  if (changes.pending) consumePending();
+  else if (changes.selection) consumeSelection();
 });
 
 // ---------- Copier / écouter ----------

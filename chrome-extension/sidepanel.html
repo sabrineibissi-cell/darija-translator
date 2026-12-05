@@ -9,13 +9,14 @@
 <body>
   <header>
     <h1>Traducteur Darija</h1>
+    <p class="subtitle">Traduisez vers l'arabe marocain</p>
   </header>
 
   <main>
-    <section aria-labelledby="source-label">
+    <section class="card" aria-labelledby="source-label">
       <label id="source-label" for="source">Texte à traduire</label>
       <textarea id="source" rows="5" maxlength="20000"
-                placeholder="Sélectionnez du texte sur une page, faites un clic droit puis « Traduire en Darija », ou écrivez ici."></textarea>
+                placeholder="Sélectionnez du texte sur une page, ou écrivez ici."></textarea>
       <div class="row">
         <label for="sourceLang" class="inline">Langue source</label>
         <select id="sourceLang">
@@ -34,7 +35,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="result-label">
+    <section class="card" aria-labelledby="result-label">
       <label id="result-label">Traduction en Darija</label>
       <div id="result" class="result" dir="rtl" lang="ar" aria-live="polite"></div>
       <div class="row actions">
