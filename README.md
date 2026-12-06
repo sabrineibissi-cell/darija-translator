@@ -1,6 +1,6 @@
-# Traducteur Darija
+# Traducteur Darija <img src="https://flagcdn.com/w40/ma.png" width="32" alt="Drapeau du Maroc">
 
-Mini Project 2 du module encadré par Pr. El Habib Nfaoui : un service web RESTful en Java qui traduit un texte vers la Darija marocaine avec un LLM (Google Gemini), protégé par Basic Auth, et quatre clients qui l'utilisent.
+Mini Project du module encadré par Pr. El Habib NFAOUI : un service web RESTful en Java qui traduit un texte vers la Darija marocaine avec un LLM (Google Gemini), protégé par Basic Auth, et quatre clients qui l'utilisent.
 
 Le modèle utilisé est `gemini-3.5-flash-lite`. J'ai travaillé avec Java 21+, WildFly 42.0.0.Final et Expo Go pour l'application mobile, et j'ai testé l'API avec Postman.
 
@@ -102,6 +102,12 @@ Dans les tests automatiques, la dictée et la synthèse vocale sont simulées. J
 - Le modèle par défaut est `gemini-3.5-flash-lite`. Google peut retirer un modèle : ça m'est arrivé avec `gemini-2.5-flash`, qui répondait `404 ... no longer available to new users`. Si le service renvoie `502 ... HTTP 404`, il suffit de changer la variable `GEMINI_MODEL`.
 - La reconnaissance vocale des interfaces web dépend de Chrome ou Edge et d'une connexion Internet.
 - La Basic Auth envoie les identifiants en Base64. Dès que le service n'est plus sur mon poste, il faut passer en HTTPS.
+
+## Pistes d'amélioration
+
+- Passer en HTTPS dès que le service n'est plus sur le poste local.
+- Utiliser un LLM léger hébergé localement, et conteneuriser le service.
+- Tester l'application mobile sur un appareil réel avec la dictée vocale.
 
 ## Licence
 
