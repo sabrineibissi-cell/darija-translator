@@ -6,10 +6,10 @@ Le modèle utilisé est `gemini-3.5-flash-lite`. J'ai travaillé avec Java 21+, 
 
 ```
  Extension Chrome ─┐
- Client Python ────┤  HTTP + Basic Auth       ┌──────────────────────────┐        ┌────────┐
+ Client Python ────┤  HTTP + Basic Auth       ┌──────────────────────────┐         ┌────────┐
  Client PHP ───────┼─────────────────────────▶│ translator-service       │───────▶│ Gemini │
- App React Native ─┘  POST /translator/api/   │ Jakarta REST sur WildFly │ HTTPS  │  API   │
-                      translate (JSON)        └──────────────────────────┘        └────────┘
+ App React Native ─┘  POST /translator/api/   │ Jakarta REST sur WildFly │ HTTPS   │  API   │
+                      translate (JSON)        └──────────────────────────┘         └────────┘
 ```
 
 ## Ce qu'il y a dans le dépôt
