@@ -11,6 +11,8 @@ Le modèle utilisé est `gemini-3.5-flash-lite`. J'ai travaillé avec Java 21+, 
  App React Native ─┘  POST /translator/api/   │ Jakarta REST sur WildFly │ HTTPS   │  API   │
                       translate (JSON)        └──────────────────────────┘         └────────┘
 ```
+## Vidéo de démonstration 📺 : 
+[Voir la vidéo](https://github.com/sabrineibissi-cell/darija-translator/releases/tag/v1.0) 
 
 ## Ce qu'il y a dans le dépôt
 
